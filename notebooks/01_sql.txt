@@ -1,0 +1,39 @@
+==================== 데이터 합치기 (조인 키 TIME) =================================
+drop table if exists `portfolio-505404.ecos.ecos_df`;
+
+create table `portfolio-505404.ecos.ecos_df` as 
+select
+parse_date('%Y%m', cast(ir.TIME as string)) as date,
+extract(year from parse_date('%Y%m', cast(ir.TIME as string))) as year, 
+extract(month from parse_date('%Y%m', cast(ir.TIME as string))) as month,
+ir.DATA_VALUE as interest_rate, 
+c.DATA_VALUE as cpi,
+ermm.DATA_VALUE as exchange_rate_mean,
+erml.DATA_VALUE as exchange_rate_last,
+kmm.DATA_VALUE as kospi_mean,
+kmm.DATA_VALUE as kospi_last
+from `portfolio-505404.ecos.interest_rate` ir
+left join `portfolio-505404.ecos.cpi` c on ir.TIME = c.TIME
+left join `portfolio-505404.ecos.exchange_rate_month_mean` ermm on ir.TIME = ermm.TIME
+left join `portfolio-505404.ecos.exchange_rate_month_last` erml on ir.TIME = erml.TIME
+left join `portfolio-505404.ecos.kospi_month_last` kml on ir.TIME = kml.TIME
+left join `portfolio-505404.ecos.kospi_month_mean` kmm on ir.TIME = kmm.TIME
+order by date
+
+==================== 결측치 확인 =================================
+select 
+count(*) - count(interest_rate),
+count(*) - count(cpi),
+count(*) - count(exchange_rate_mean),
+count(*) - count(exchange_rate_last),
+count(*) - count(kospi_mean),
+count(*) - count(kospi_last)
+from `portfolio-505404.ecos.ecos_df`
+# 결측치 kospi_mean, kospi_last 하나씩
+
+select 
+*
+from `portfolio-505404.ecos.ecos_df`
+where kospi_mean is null and kospi_last is null
+# 2026년 9월 기준 값이 추가가 안되었음. 
+
